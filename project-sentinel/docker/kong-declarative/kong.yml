@@ -1,0 +1,12 @@
+_format_version: "3.0"
+
+services:
+- name: sentinel-api
+  url: http://host.docker.internal:8020
+  routes:
+  - name: sentinel-all
+    paths:
+    - "/"
+    - "/api/v1"
+    - "/healthz"
+    strip_path: false

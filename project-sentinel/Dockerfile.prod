@@ -1,0 +1,27 @@
+FROM python:3.11-slim AS runtime
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    FLASK_APP=app \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# System deps
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl && rm -rf /var/lib/apt/lists/*
+
+# Python deps
+COPY sentinel/requirements.txt /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt && rm -f /tmp/requirements.txt
+
+# App code + built frontend
+COPY sentinel /app/sentinel
+COPY frontend/dist /app/frontend/dist
+
+# Required env vars (inject via runtime / Azure secrets):
+# SENTINEL_DATABASE_URI, MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET,
+# NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD, ES_URL, QDRANT_URL, OLLAMA_URL, OLLAMA_EMBED_MODEL, JWT_SECRET_KEY
+
+EXPOSE 8020
+
+CMD ["gunicorn", "-b", "0.0.0.0:8020", "sentinel.app:app", "--timeout", "120", "--access-logfile", "-"]
